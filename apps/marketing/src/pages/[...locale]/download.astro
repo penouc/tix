@@ -25,7 +25,6 @@ const d = t.download;
 const isZh = locale === "zh-Hans";
 
 const latestRelease = await fetchLatestReleaseAtBuild();
-const latestTag = latestRelease?.tag_name ?? "latest";
 const releasePageUrl = latestRelease?.html_url ?? RELEASES_URL;
 const assets = latestRelease?.assets ?? [];
 
@@ -37,16 +36,9 @@ const androidSha = pickAssetByPattern(assets, [".apk.sha256"]);
 const macArmAsset = pickAssetByPattern(assets, ["arm64.dmg", ".dmg"]);
 const macX64Asset = pickAssetByPattern(assets, ["x64.dmg"]);
 
-const downloadableAssets = assets.filter(
-  (asset) =>
-    !asset.name.endsWith(".yml") &&
-    !asset.name.endsWith(".blockmap"),
-);
-
 const copy = {
-  eyebrow: isZh
-    ? `最新版本 ${latestTag} · cdn.penglei.dev 加速`
-    : `Latest release ${latestTag} · Accelerated by cdn.penglei.dev`,
+  releaseLabel: isZh ? "最新版本" : "Latest release",
+  eyebrow: isZh ? "cdn.penglei.dev 加速" : "Accelerated by cdn.penglei.dev",
   heading: isZh ? "下载 tix" : "Download tix",
   lead: isZh
     ? "所有下载链接自动指向最新发布的安装包文件，经由 Cloudflare CDN 加速分发。客户端默认关闭遥测，优先通过 Tailscale 直连。"
@@ -96,7 +88,7 @@ const copy = {
     <div class="container">
       <div class="eyebrow">
         <span class="eyebrow-dot" aria-hidden="true"></span>
-        <span data-release-meta>{copy.eyebrow}</span>
+        <span>{copy.releaseLabel} <span data-release-tag hidden></span> · {copy.eyebrow}</span>
       </div>
       <h1 class="display dl-title">{copy.heading}</h1>
       <p class="dl-lead">{copy.lead}</p>
@@ -109,7 +101,7 @@ const copy = {
         <article class="dl-card">
           <div class="dl-card-head">
             <h2 class="display dl-card-title">{copy.winTitle}</h2>
-            <span class="dl-badge" data-asset-name="win">{winAsset?.name ?? "x64.exe"}</span>
+            <span class="dl-badge" data-asset-name="win">x64.exe</span>
           </div>
           <p class="dl-card-sub">{copy.winSub}</p>
           <div class="dl-card-actions">
@@ -126,7 +118,7 @@ const copy = {
         <article class="dl-card">
           <div class="dl-card-head">
             <h2 class="display dl-card-title">{copy.linuxTitle}</h2>
-            <span class="dl-badge" data-asset-name="linux">{linuxAppImage?.name ?? "AppImage"}</span>
+            <span class="dl-badge" data-asset-name="linux">AppImage</span>
           </div>
           <p class="dl-card-sub">{copy.linuxSub}</p>
           <div class="dl-card-actions">
@@ -150,7 +142,7 @@ const copy = {
         <article class="dl-card">
           <div class="dl-card-head">
             <h2 class="display dl-card-title">{copy.androidTitle}</h2>
-            <span class="dl-badge" data-asset-name="android">{androidApk?.name ?? ".apk"}</span>
+            <span class="dl-badge" data-asset-name="android">.apk</span>
           </div>
           <p class="dl-card-sub">{copy.androidSub}</p>
           <div class="dl-card-actions">
@@ -176,7 +168,7 @@ const copy = {
         <article class="dl-card">
           <div class="dl-card-head">
             <h2 class="display dl-card-title">{copy.macTitle}</h2>
-            <span class="dl-badge" data-asset-name="mac">{macArmAsset?.name ?? "macOS"}</span>
+            <span class="dl-badge" data-asset-name="mac">macOS</span>
           </div>
           <p class="dl-card-sub">{copy.macSub}</p>
           <div class="dl-card-actions">
@@ -240,21 +232,14 @@ const copy = {
     <div class="container">
       <div class="files-head">
         <h2 class="display files-title">
-          {copy.filesHeading} <span class="files-tag" data-release-tag>{latestTag}</span>
+          {copy.filesHeading} <span class="files-tag" data-release-tag hidden></span>
         </h2>
         <a href={releasePageUrl} target="_blank" rel="noopener noreferrer" class="files-link" data-release-page>
           {copy.viewOnGithub}
         </a>
       </div>
 
-      <div class="files-list" data-files-list>
-        {downloadableAssets.map((asset) => (
-          <a href={asset.browser_download_url} class="file-row">
-            <span class="file-name">{asset.name}</span>
-            <span class="file-cta">cdn.penglei.dev ↓</span>
-          </a>
-        ))}
-      </div>
+      <div class="files-list" data-files-list hidden></div>
 
       <p class="files-footer">
         <a href={GITHUB_REPOSITORY_URL} target="_blank" rel="noopener noreferrer">
@@ -270,11 +255,13 @@ const copy = {
 
   fetchLatestRelease("stable")
     .then((release) => {
-      if (!release?.assets?.length) return;
-
-      document.querySelectorAll<HTMLElement>("[data-release-tag]").forEach((el) => {
-        el.textContent = release.tag_name;
-      });
+      const tag = release.tag_name?.trim();
+      if (tag) {
+        document.querySelectorAll<HTMLElement>("[data-release-tag]").forEach((el) => {
+          el.textContent = tag;
+          el.hidden = false;
+        });
+      }
       document.querySelectorAll<HTMLAnchorElement>("[data-release-page]").forEach((el) => {
         el.href = release.html_url;
       });
@@ -321,6 +308,7 @@ const copy = {
               return link;
             }),
           );
+          listEl.hidden = false;
         }
       }
     })

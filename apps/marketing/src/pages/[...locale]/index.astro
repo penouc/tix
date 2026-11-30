@@ -27,7 +27,6 @@ const h = t.home;
 const downloadHref = localizedHref(locale, "/download");
 
 const latestRelease = await fetchLatestReleaseAtBuild();
-const latestTag = latestRelease?.tag_name ?? "latest";
 const assets = latestRelease?.assets ?? [];
 
 const macUrl = pickAsset(assets, { os: "mac" }) ?? downloadHref;
@@ -38,8 +37,8 @@ const androidUrl = pickAsset(assets, { os: "android" }) ?? downloadHref;
 const isZh = locale === "zh-Hans";
 const copy = {
   eyebrow: isZh
-    ? `Tailscale 直连优先 · 零遥测 · ${latestTag}`
-    : `Tailscale-first · Zero telemetry · ${latestTag}`,
+    ? "Tailscale 直连优先 · 零遥测"
+    : "Tailscale-first · Zero telemetry",
   heroLead: isZh
     ? "在一个安静、克制的界面里编排 Claude Code、Codex、Antigravity、Cursor 与 OpenCode。默认通过你的 Tailscale 网络直连，不依赖云中继，也不收集遥测。"
     : "Orchestrate Claude Code, Codex, Antigravity, Cursor, and OpenCode from one calm workspace. Direct over your Tailscale network by default, with no cloud relay and no telemetry.",
@@ -108,7 +107,7 @@ const copy = {
     <div class="container hero-inner">
       <div class="eyebrow">
         <span class="eyebrow-dot" aria-hidden="true"></span>
-        <span data-release-badge>{copy.eyebrow}</span>
+        <span>{copy.eyebrow}<span data-release-tag data-release-prefix=" · " hidden></span></span>
       </div>
 
       <h1 class="display hero-title">
@@ -138,7 +137,7 @@ const copy = {
           data-url-android={androidUrl}
         >
           <span data-hero-download-label>{copy.primaryCtaFallback}</span>
-          <span class="btn-tag" data-release-tag>{latestTag}</span>
+          <span class="btn-tag" data-release-tag hidden></span>
         </a>
         <a href={downloadHref} class="btn-secondary">{copy.allDownloads}</a>
       </div>
@@ -291,10 +290,13 @@ tix pair --tailscale</code></pre>
 
   fetchLatestRelease("stable")
     .then((release) => {
-      if (!release?.assets?.length) return;
-      document.querySelectorAll<HTMLElement>("[data-release-tag]").forEach((el) => {
-        el.textContent = release.tag_name;
-      });
+      const tag = release.tag_name?.trim();
+      if (tag) {
+        document.querySelectorAll<HTMLElement>("[data-release-tag]").forEach((el) => {
+          el.textContent = `${el.dataset.releasePrefix ?? ""}${tag}`;
+          el.hidden = false;
+        });
+      }
       for (const os of ["mac", "win", "linux", "android"] as const) {
         const assetUrl = pickAsset(release.assets, { os });
         if (!assetUrl) continue;
