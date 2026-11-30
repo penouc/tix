@@ -111,7 +111,23 @@ function resolveAppVariant(value: string | undefined): AppVariant {
   }
 }
 
+function resolveAndroidVersionCode(value: string | undefined): number | undefined {
+  const trimmed = value?.trim();
+  if (!trimmed) {
+    return undefined;
+  }
+  if (!/^[1-9]\d*$/.test(trimmed)) {
+    throw new Error("T3CODE_ANDROID_VERSION_CODE must be a positive integer.");
+  }
+  const parsed = Number.parseInt(trimmed, 10);
+  if (!Number.isSafeInteger(parsed) || parsed > 2_100_000_000) {
+    throw new Error("T3CODE_ANDROID_VERSION_CODE must be <= 2100000000.");
+  }
+  return parsed;
+}
+
 const variant = VARIANT_CONFIG[APP_VARIANT];
+const androidVersionCode = resolveAndroidVersionCode(repoEnv.T3CODE_ANDROID_VERSION_CODE);
 const relyingPartyHost = process.env.TIX_CLERK_RELYING_PARTY?.trim() || undefined;
 const hostedAppHost = process.env.TIX_HOSTED_APP_HOST?.trim() || undefined;
 const associatedDomains = [
@@ -304,6 +320,7 @@ const config: ExpoConfig = {
   android: {
     icon: variant.assets.appIcon,
     package: variant.androidPackage,
+    ...(androidVersionCode !== undefined ? { versionCode: androidVersionCode } : {}),
     ...(repoEnv.T3CODE_ANDROID_GOOGLE_SERVICES_FILE
       ? { googleServicesFile: repoEnv.T3CODE_ANDROID_GOOGLE_SERVICES_FILE }
       : {}),

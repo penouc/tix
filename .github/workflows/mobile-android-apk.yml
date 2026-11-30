@@ -1,7 +1,7 @@
 name: Mobile Android APK
 
-# Builds a standalone Android release APK without EAS or Google Play and
-# optionally attaches it to a GitHub Release.
+# Builds signed Android release APK (for direct install) and AAB (for Google Play)
+# without EAS and optionally attaches them to a GitHub Release.
 on:
   push:
     tags:
@@ -15,8 +15,12 @@ on:
         description: "App version override (defaults to tag without mobile-v prefix or app.config.ts version)"
         required: false
         type: string
+      version_code:
+        description: "Android versionCode override (defaults to 100 + github.run_number)"
+        required: false
+        type: string
       publish_release:
-        description: "Create or update a GitHub Release with the built APK"
+        description: "Create or update a GitHub Release with the built APK/AAB"
         required: false
         default: true
         type: boolean
@@ -50,8 +54,10 @@ jobs:
         shell: bash
         env:
           INPUT_VERSION: ${{ inputs.version }}
+          INPUT_VERSION_CODE: ${{ inputs.version_code }}
           REF_NAME: ${{ github.ref_name }}
           REF_TYPE: ${{ github.ref_type }}
+          RUN_NUMBER: ${{ github.run_number }}
         run: |
           set -euo pipefail
           if [ -n "$INPUT_VERSION" ]; then
@@ -65,12 +71,19 @@ jobs:
             tag="$REF_NAME"
           else
             version="$(sed -n 's/.*T3CODE_MOBILE_VERSION ?? "\([^"]*\)".*/\1/p' apps/mobile/app.config.ts | head -n 1)"
-            version="${version:-2.3.0}"
+            version="${version:-2.4.0}"
             tag="mobile-v${version}"
           fi
+          if [ -n "$INPUT_VERSION_CODE" ]; then
+            version_code="$INPUT_VERSION_CODE"
+          else
+            version_code="$((100 + RUN_NUMBER))"
+          fi
           echo "version=$version" >> "$GITHUB_OUTPUT"
+          echo "version_code=$version_code" >> "$GITHUB_OUTPUT"
           echo "tag=$tag" >> "$GITHUB_OUTPUT"
           echo "apk_name=tix-android-${version}.apk" >> "$GITHUB_OUTPUT"
+          echo "aab_name=tix-android-${version}.aab" >> "$GITHUB_OUTPUT"
 
       - name: Setup Node
         uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
@@ -98,16 +111,18 @@ jobs:
         working-directory: apps/mobile
         env:
           T3CODE_MOBILE_VERSION: ${{ steps.meta.outputs.version }}
+          T3CODE_ANDROID_VERSION_CODE: ${{ steps.meta.outputs.version_code }}
         run: pnpm exec expo prebuild --clean --platform android
 
-      - name: Build release APK
+      - name: Build release APK and AAB
         working-directory: apps/mobile/android
-        run: ./gradlew assembleRelease --no-daemon -x lintVitalAnalyzeRelease -x lintVitalRelease
+        run: ./gradlew assembleRelease bundleRelease --no-daemon -x lintVitalAnalyzeRelease -x lintVitalRelease
 
-      - name: Prepare and optionally sign APK
+      - name: Prepare and sign APK and AAB
         shell: bash
         env:
           APK_NAME: ${{ steps.meta.outputs.apk_name }}
+          AAB_NAME: ${{ steps.meta.outputs.aab_name }}
           ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
           ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
           ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
@@ -115,33 +130,59 @@ jobs:
         run: |
           set -euo pipefail
           raw_apk="apps/mobile/android/app/build/outputs/apk/release/app-release.apk"
+          raw_aab="apps/mobile/android/app/build/outputs/bundle/release/app-release.aab"
           out_dir="$RUNNER_TEMP/apk-release"
           mkdir -p "$out_dir"
           out_apk="$out_dir/$APK_NAME"
+          out_aab="$out_dir/$AAB_NAME"
           cp "$raw_apk" "$out_apk"
+          cp "$raw_aab" "$out_aab"
 
           if [ -n "$ANDROID_KEYSTORE_BASE64" ] && [ -n "$ANDROID_KEYSTORE_PASSWORD" ] && [ -n "$ANDROID_KEY_ALIAS" ]; then
             keystore="$RUNNER_TEMP/release.keystore"
+            trap 'rm -f "$keystore"' EXIT
             printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > "$keystore"
+            chmod 600 "$keystore"
+            export ANDROID_KEY_PASSWORD_EFFECTIVE="${ANDROID_KEY_PASSWORD:-$ANDROID_KEYSTORE_PASSWORD}"
+
+            keytool -list \
+              -keystore "$keystore" \
+              -storepass:env ANDROID_KEYSTORE_PASSWORD \
+              -alias "$ANDROID_KEY_ALIAS" >/dev/null
+
             build_tools_dir="$(find "${ANDROID_HOME:-$ANDROID_SDK_ROOT}/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -n 1)"
-            "$build_tools_dir/zipalign" -f -p 4 "$out_apk" "$out_dir/aligned.apk"
+            # Preserve 16KB page alignment for uncompressed native libraries on Android 15+.
+            "$build_tools_dir/zipalign" -f -P 16 4 "$out_apk" "$out_dir/aligned.apk"
             mv "$out_dir/aligned.apk" "$out_apk"
             "$build_tools_dir/apksigner" sign \
               --ks "$keystore" \
-              --ks-pass "pass:$ANDROID_KEYSTORE_PASSWORD" \
+              --ks-pass env:ANDROID_KEYSTORE_PASSWORD \
               --ks-key-alias "$ANDROID_KEY_ALIAS" \
-              --key-pass "pass:${ANDROID_KEY_PASSWORD:-$ANDROID_KEYSTORE_PASSWORD}" \
+              --key-pass env:ANDROID_KEY_PASSWORD_EFFECTIVE \
+              --v1-signing-enabled true \
+              --v2-signing-enabled true \
+              --v3-signing-enabled true \
               "$out_apk"
-            "$build_tools_dir/apksigner" verify "$out_apk"
-            rm -f "$keystore"
-            echo "Signed APK with release keystore."
+            "$build_tools_dir/apksigner" verify --verbose "$out_apk"
+
+            # Expo's generated build.gradle signs release builds with debug.keystore; strip
+            # those META-INF entries before applying the upload keystore signature to the AAB.
+            zip -d "$out_aab" 'META-INF/*.SF' 'META-INF/*.RSA' 'META-INF/*.DSA' 'META-INF/*.EC' 'META-INF/MANIFEST.MF' >/dev/null 2>&1 || true
+            jarsigner -sigalg SHA256withRSA -digestalg SHA-256 \
+              -keystore "$keystore" \
+              -storepass:env ANDROID_KEYSTORE_PASSWORD \
+              -keypass:env ANDROID_KEY_PASSWORD_EFFECTIVE \
+              "$out_aab" "$ANDROID_KEY_ALIAS"
+            # Omit -strict because self-signed upload certificates exit with warning code 4.
+            jarsigner -verify "$out_aab" | grep -q "jar verified."
+            echo "Signed APK (v1+v2+v3) and AAB with release keystore."
           else
-            echo "No ANDROID_KEYSTORE_BASE64 configured; using default debug-signed release APK."
+            echo "No ANDROID_KEYSTORE_BASE64 configured; using default debug-signed release APK/AAB."
           fi
 
-          (cd "$out_dir" && sha256sum "$APK_NAME" > "${APK_NAME}.sha256")
+          (cd "$out_dir" && sha256sum "$APK_NAME" > "${APK_NAME}.sha256" && sha256sum "$AAB_NAME" > "${AAB_NAME}.sha256")
 
-      - name: Upload APK artifact
+      - name: Upload APK and AAB artifacts
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: ${{ steps.meta.outputs.apk_name }}
@@ -157,6 +198,7 @@ jobs:
           RELEASE_TAG: ${{ steps.meta.outputs.tag }}
           APP_VERSION: ${{ steps.meta.outputs.version }}
           APK_NAME: ${{ steps.meta.outputs.apk_name }}
+          AAB_NAME: ${{ steps.meta.outputs.aab_name }}
         run: |
           set -euo pipefail
           out_dir="$RUNNER_TEMP/apk-release"
@@ -169,4 +211,6 @@ jobs:
           gh release upload "$RELEASE_TAG" \
             "$out_dir/$APK_NAME" \
             "$out_dir/${APK_NAME}.sha256" \
+            "$out_dir/$AAB_NAME" \
+            "$out_dir/${AAB_NAME}.sha256" \
             --clobber
