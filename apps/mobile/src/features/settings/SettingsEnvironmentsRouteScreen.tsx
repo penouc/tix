@@ -13,6 +13,7 @@ import { CloudEnvironmentRows } from "../connection/CloudEnvironmentRows";
 import { LocalEnvironmentList } from "../connection/LocalEnvironmentList";
 import { PullRequestRoutingSettings } from "../connection/PullRequestRoutingSettings";
 import { splitEnvironmentSections } from "../connection/environmentSections";
+import { RemoteDesktopEnvironmentsSection } from "../remote-desktop/RemoteDesktopEnvironmentsSection";
 import { useUniwindTheme } from "../../lib/useUniwindTheme";
 import { useRemoteConnections } from "../../state/use-remote-environment-registry";
 import { relayEnvironmentDiscovery } from "../../state/relay";
@@ -154,6 +155,7 @@ export function SettingsEnvironmentsRouteScreen() {
               }
             : {})}
         />
+        <RemoteDesktopEnvironmentsSection environments={connectedEnvironments} />
         <PullRequestRoutingSettings />
       </ScrollView>
     </SettingsScreen>

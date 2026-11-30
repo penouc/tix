@@ -6,9 +6,9 @@ import * as Option from "effect/Option";
 import { AsyncResult } from "effect/reactivity";
 import { T, useGT } from "gt-react-native";
 import { useState } from "react";
-import { Pressable, TextInput, View } from "react-native";
+import { Pressable, View } from "react-native";
 
-import { AppText as Text } from "../../components/ui/AppText";
+import { AppText as Text, AppTextInput } from "../../components/ui/AppText";
 import { Button } from "../../components/ui/Button";
 import { useEnvironmentQuery } from "../../state/query";
 import { remoteDesktopEnvironment } from "../../state/remoteDesktop";
@@ -136,7 +136,7 @@ export function RemoteDesktopEnvironmentsSection(props: {
             </T>
           </Text>
           <View className="flex-row items-center gap-2">
-            <TextInput
+            <AppTextInput
               value={pairingUri}
               onChangeText={setPairingUri}
               placeholder="tixrd://v1?relay=..."
