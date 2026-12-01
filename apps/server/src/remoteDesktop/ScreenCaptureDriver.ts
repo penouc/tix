@@ -672,8 +672,18 @@ export async function startScreenCapture(
       stop: () => {
         stopped = true;
         fallbackHandle?.stop();
-        if (!child.killed) {
+        if (!child.killed && child.exitCode === null) {
           child.kill("SIGTERM");
+          const forceKill = setTimeout(() => {
+            if (child.exitCode === null && child.signalCode === null) {
+              try {
+                child.kill("SIGKILL");
+              } catch {
+                // Process already exited.
+              }
+            }
+          }, 1200);
+          forceKill.unref();
         }
       },
     };

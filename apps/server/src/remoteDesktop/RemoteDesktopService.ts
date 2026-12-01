@@ -180,6 +180,7 @@ const make = Effect.gen(function* () {
 
   let captureHandle: CaptureSessionHandle | null = null;
   let captureStartInFlight = false;
+  let captureRestartPending = false;
   let frameCounter = 0;
   let disposed = false;
 
@@ -354,6 +355,10 @@ const make = Effect.gen(function* () {
 
   const restartCapture = async () => {
     if (disposed) return;
+    if (captureStartInFlight) {
+      captureRestartPending = true;
+      return;
+    }
     if (captureHandle) {
       captureHandle.stop();
       captureHandle = null;
@@ -362,8 +367,8 @@ const make = Effect.gen(function* () {
       (v) => v.cryptoSession !== null,
     ).length;
     if (authenticatedCount === 0 || !currentSettings.enabled) return;
-    if (captureStartInFlight) return;
     captureStartInFlight = true;
+    captureRestartPending = false;
     const preferredCodec = resolvedCaptureCodec();
     for (const viewer of viewers.values()) {
       viewer.awaitingKeyframe = true;
@@ -389,22 +394,28 @@ const make = Effect.gen(function* () {
           },
         },
       );
-      if (disposed || viewers.size === 0 || !currentSettings.enabled) {
+      const stillAuthenticated = Array.from(viewers.values()).some((v) => v.cryptoSession !== null);
+      if (disposed || !stillAuthenticated || !currentSettings.enabled) {
         handle.stop();
+      } else if (captureRestartPending || handle.codec !== resolvedCaptureCodec()) {
+        handle.stop();
+        captureRestartPending = true;
       } else {
         captureHandle = handle;
         broadcastControlState();
       }
     } finally {
       captureStartInFlight = false;
+      if (captureRestartPending && !disposed) {
+        captureRestartPending = false;
+        void restartCapture();
+      }
     }
   };
 
   const ensureCaptureRunning = () => {
     if (!currentSettings.enabled) return;
-    if (!captureHandle && !captureStartInFlight) {
-      void restartCapture();
-    } else if (captureHandle?.codec === "h264" && !captureStartInFlight) {
+    if (!captureHandle || captureHandle.codec === "h264" || captureStartInFlight) {
       // Restarting H.264 on new viewer join guarantees an immediate IDR keyframe.
       void restartCapture();
     }
@@ -478,7 +489,7 @@ const make = Effect.gen(function* () {
           if (viewer.supportsH264 !== nextSupportsH264) {
             viewer.supportsH264 = nextSupportsH264;
             const desiredCodec = resolvedCaptureCodec();
-            if (captureHandle && captureHandle.codec !== desiredCodec) {
+            if ((captureHandle && captureHandle.codec !== desiredCodec) || captureStartInFlight) {
               void restartCapture();
             }
           }

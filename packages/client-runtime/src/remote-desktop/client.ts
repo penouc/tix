@@ -154,6 +154,9 @@ export function createRemoteDesktopClient(
   let configuredH264Codec: string | null = null;
   let awaitingH264Keyframe = true;
   let h264FallbackSent = false;
+  let h264KeyframeRequestedAt = 0;
+  let h264DecodedFrameCount = 0;
+  let h264FirstChunkAt = 0;
 
   const isStopped = () => stopped;
 
@@ -170,6 +173,9 @@ export function createRemoteDesktopClient(
     }
     configuredH264Codec = null;
     awaitingH264Keyframe = true;
+    h264KeyframeRequestedAt = 0;
+    h264DecodedFrameCount = 0;
+    h264FirstChunkAt = 0;
   };
 
   const clearTimers = () => {
@@ -241,6 +247,11 @@ export function createRemoteDesktopClient(
     const annexB = payload.subarray(15 + codecLen);
 
     if (awaitingH264Keyframe && !isKeyframe) {
+      const now = Date.now();
+      if (now - h264KeyframeRequestedAt > 1500) {
+        h264KeyframeRequestedAt = now;
+        sendEncrypted(REMOTE_DESKTOP_FRAME_TYPE.controlJson, { type: "request_keyframe" });
+      }
       return;
     }
 
@@ -269,6 +280,7 @@ export function createRemoteDesktopClient(
                 }
                 ctx.drawImage(videoFrame, 0, 0);
                 framesInWindow += 1;
+                h264DecodedFrameCount += 1;
               }
             } finally {
               videoFrame.close();
@@ -294,11 +306,19 @@ export function createRemoteDesktopClient(
     if (videoDecoder.decodeQueueSize > 3 && !isKeyframe) {
       // Drop delta frame if hardware decoder falls behind, then request a clean IDR keyframe.
       awaitingH264Keyframe = true;
+      h264KeyframeRequestedAt = Date.now();
       sendEncrypted(REMOTE_DESKTOP_FRAME_TYPE.controlJson, { type: "request_keyframe" });
       return;
     }
 
     try {
+      if (h264FirstChunkAt === 0) {
+        h264FirstChunkAt = Date.now();
+      } else if (h264DecodedFrameCount === 0 && Date.now() - h264FirstChunkAt > 2500) {
+        // Mobile WebViews can stall a second hardware VideoDecoder instance without throwing.
+        fallbackToJpeg();
+        return;
+      }
       const copy = new Uint8Array(annexB.byteLength);
       copy.set(annexB);
       videoDecoder.decode(

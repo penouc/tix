@@ -22,7 +22,8 @@ export type MobileRemoteDesktopBridgeMessage =
     }
   | { readonly type: "session_info"; readonly info: RemoteDesktopSessionInfo }
   | { readonly type: "stats"; readonly stats: RemoteDesktopClientStats }
-  | { readonly type: "capture_error"; readonly message: string };
+  | { readonly type: "capture_error"; readonly message: string }
+  | { readonly type: "zoom"; readonly scale: number };
 
 export function remoteDesktopStreamDocument(
   configuration: MobileRemoteDesktopConfiguration,
@@ -47,7 +48,8 @@ export function parseRemoteDesktopBridgeMessage(
       parsed.type === "status" ||
       parsed.type === "session_info" ||
       parsed.type === "stats" ||
-      parsed.type === "capture_error"
+      parsed.type === "capture_error" ||
+      parsed.type === "zoom"
     ) {
       return parsed as MobileRemoteDesktopBridgeMessage;
     }

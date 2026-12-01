@@ -8,7 +8,7 @@ import type {
 import type { RemoteDesktopQualityPreset } from "@t3tools/contracts";
 import remoteDesktopStreamScript from "@t3tools/mobile-remotedesktop-stream";
 import { T, useGT } from "gt-react-native";
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Pressable, ScrollView, TextInput, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { WebView } from "react-native-webview";
@@ -75,9 +75,17 @@ export function RemoteDesktopRouteScreen({ route }: RemoteDesktopRouteScreenProp
 
   const [collapsed, setCollapsed] = useState(false);
   const [viewOnly, setViewOnly] = useState(!route.params.initialAllowControl);
-  const [mode, setMode] = useState<"touchpad" | "direct">("touchpad");
+  const [mode, setMode] = useState<"touchpad" | "direct">("direct");
+  const [zoomScale, setZoomScale] = useState(1);
   const [trayOpen, setTrayOpen] = useState(false);
   const [textDraft, setTextDraft] = useState("");
+
+  // oxlint-disable-next-line t3code/no-unreasoned-state-sync -- Stop WebView stream and release VideoDecoder on unmount.
+  useEffect(() => {
+    return () => {
+      webViewRef.current?.injectJavaScript("T3RemoteDesktopStream.stop();true;");
+    };
+  }, []);
 
   const configuration: MobileRemoteDesktopConfiguration = useMemo(
     () => ({
@@ -179,6 +187,8 @@ export function RemoteDesktopRouteScreen({ route }: RemoteDesktopRouteScreenProp
             setStats(msg.stats);
           } else if (msg.type === "capture_error") {
             setCaptureError(msg.message);
+          } else if (msg.type === "zoom") {
+            setZoomScale(msg.scale);
           }
         }}
       />
@@ -231,6 +241,17 @@ export function RemoteDesktopRouteScreen({ route }: RemoteDesktopRouteScreenProp
               <Pressable onPress={cycleQuality} className="rounded-full bg-muted px-2.5 py-1">
                 <Text className="text-2xs text-foreground">{activeQuality.toUpperCase()}</Text>
               </Pressable>
+
+              {zoomScale > 1.05 ? (
+                <Pressable
+                  onPress={() => inject("T3RemoteDesktopStream.resetZoom()")}
+                  className="rounded-full bg-info/20 px-2.5 py-1"
+                >
+                  <Text className="text-2xs font-medium text-foreground">
+                    {`${zoomScale.toFixed(1)}x`}
+                  </Text>
+                </Pressable>
+              ) : null}
 
               {(sessionInfo?.displays.length ?? 0) > 1 ? (
                 <Pressable onPress={cycleDisplay} className="rounded-full bg-muted px-2.5 py-1">
