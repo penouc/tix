@@ -3,6 +3,7 @@ import * as Effect from "effect/Effect";
 
 import * as BotService from "../../../bots/BotService.ts";
 import * as McpInvocationContext from "../../McpInvocationContext.ts";
+import * as McpToolAccess from "../../McpToolAccess.ts";
 import { BotToolkit } from "./tools.ts";
 
 const PAGE_SIZE = 50;
@@ -79,4 +80,8 @@ export const botHandlers = {
   }),
 };
 
-export const layer = BotToolkit.toLayer(botHandlers);
+export const layer = McpToolAccess.toLayer(BotToolkit, {
+  bot_memory: McpToolAccess.reads(botHandlers.bot_memory),
+  bot_remember: McpToolAccess.writesEnvironment(botHandlers.bot_remember),
+  bot_forget: McpToolAccess.writesEnvironment(botHandlers.bot_forget),
+});
