@@ -6,6 +6,18 @@ import {
   OrchestrationV2SearchThreadsResult,
 } from "./orchestrationV2.ts";
 import {
+  Bot,
+  BotError,
+  BotForgetInput,
+  BotListResult,
+  BotMemory,
+  BotMemoryListInput,
+  BotMemoryListResult,
+  BotRememberInput,
+  BotRemoveInput,
+  BotSaveInput,
+} from "./bot.ts";
+import {
   RemoteDesktopConnectTicket,
   RemoteDesktopDisconnectViewerInput,
   RemoteDesktopError,
@@ -617,6 +629,13 @@ export const WS_METHODS = {
   remoteDesktopDisconnectViewer: "remoteDesktop.disconnectViewer",
   remoteDesktopProbeRelay: "remoteDesktop.probeRelay",
   remoteDesktopSubscribeStatus: "remoteDesktop.subscribeStatus",
+
+  botsList: "bots.list",
+  botsSave: "bots.save",
+  botsRemove: "bots.remove",
+  botsMemoryList: "bots.memory.list",
+  botsMemoryRemember: "bots.memory.remember",
+  botsMemoryForget: "bots.memory.forget",
 
   serverProbe: "server.probe",
   serverGetConfig: "server.getConfig",
@@ -2287,6 +2306,42 @@ const WsRemoteDesktopSubscribeStatusRpc = Rpc.make(WS_METHODS.remoteDesktopSubsc
   stream: true,
 });
 
+const WsBotsListRpc = Rpc.make(WS_METHODS.botsList, {
+  payload: Schema.Struct({}),
+  success: BotListResult,
+  error: Schema.Union([BotError, EnvironmentAuthorizationError]),
+});
+
+const WsBotsSaveRpc = Rpc.make(WS_METHODS.botsSave, {
+  payload: BotSaveInput,
+  success: Bot,
+  error: Schema.Union([BotError, EnvironmentAuthorizationError]),
+});
+
+const WsBotsRemoveRpc = Rpc.make(WS_METHODS.botsRemove, {
+  payload: BotRemoveInput,
+  success: Schema.Void,
+  error: Schema.Union([BotError, EnvironmentAuthorizationError]),
+});
+
+const WsBotsMemoryListRpc = Rpc.make(WS_METHODS.botsMemoryList, {
+  payload: BotMemoryListInput,
+  success: BotMemoryListResult,
+  error: Schema.Union([BotError, EnvironmentAuthorizationError]),
+});
+
+const WsBotsMemoryRememberRpc = Rpc.make(WS_METHODS.botsMemoryRemember, {
+  payload: BotRememberInput,
+  success: BotMemory,
+  error: Schema.Union([BotError, EnvironmentAuthorizationError]),
+});
+
+const WsBotsMemoryForgetRpc = Rpc.make(WS_METHODS.botsMemoryForget, {
+  payload: BotForgetInput,
+  success: Schema.Void,
+  error: Schema.Union([BotError, EnvironmentAuthorizationError]),
+});
+
 const WsOrchestrationV2DispatchCommandRpc = Rpc.make(ORCHESTRATION_V2_WS_METHODS.dispatchCommand, {
   payload: OrchestrationV2RpcSchemas.dispatchCommand.input,
   success: OrchestrationV2RpcSchemas.dispatchCommand.output,
@@ -2904,6 +2959,12 @@ export const WsRpcGroup = RpcGroup.make(
   WsRemoteDesktopDisconnectViewerRpc,
   WsRemoteDesktopProbeRelayRpc,
   WsRemoteDesktopSubscribeStatusRpc,
+  WsBotsListRpc,
+  WsBotsSaveRpc,
+  WsBotsRemoveRpc,
+  WsBotsMemoryListRpc,
+  WsBotsMemoryRememberRpc,
+  WsBotsMemoryForgetRpc,
   WsSubscribeServerConfigRpc,
   WsSubscribeServerLifecycleRpc,
   WsSubscribeAuthAccessRpc,

@@ -702,6 +702,10 @@
     "./state/remote-desktop": {
       "types": "./src/state/remoteDesktop.ts",
       "default": "./src/state/remoteDesktop.ts"
+    },
+    "./state/bots": {
+      "types": "./src/state/bots.ts",
+      "default": "./src/state/bots.ts"
     }
   },
   "scripts": {
