@@ -115,10 +115,6 @@ export const CLIENT_GUARDED_RPC_SCOPES = {
   [WS_METHODS.remoteDesktopRotateKey]: AuthAccessWriteScope,
   [WS_METHODS.remoteDesktopDisconnectViewer]: AuthAccessWriteScope,
   [WS_METHODS.remoteDesktopProbeRelay]: AuthSettingsWriteScope,
-  [WS_METHODS.botsSave]: AuthOrchestrationOperateScope,
-  [WS_METHODS.botsRemove]: AuthOrchestrationOperateScope,
-  [WS_METHODS.botsMemoryRemember]: AuthOrchestrationOperateScope,
-  [WS_METHODS.botsMemoryForget]: AuthOrchestrationOperateScope,
 } as const;
 export type ClientGuardedRpcTag = keyof typeof CLIENT_GUARDED_RPC_SCOPES;
 

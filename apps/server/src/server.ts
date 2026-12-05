@@ -113,7 +113,6 @@ import * as McpSessionRegistry from "./mcp/McpSessionRegistry.ts";
 import * as PreviewAutomationBroker from "./mcp/PreviewAutomationBroker.ts";
 import * as DeviceService from "./device/DeviceService.ts";
 import * as DeviceHubProxy from "./device/DeviceHubProxy.ts";
-import * as BotService from "./bots/BotService.ts";
 import * as RemoteDesktopHttp from "./remoteDesktop/RemoteDesktopHttp.ts";
 import * as RemoteDesktopService from "./remoteDesktop/RemoteDesktopService.ts";
 import * as PreviewManager from "./preview/Manager.ts";
@@ -871,7 +870,6 @@ const layerRuntimeCoreDependencies = layerRuntimeCoreDependenciesBase.pipe(
     Layer.mergeAll(AssetSigner.layer, EnvironmentKeys.layer, WorkspacePreviewRevisions.layer),
   ),
   Layer.provideMerge(ServerSecretStore.layer),
-  Layer.provideMerge(BotService.BotServiceLive),
   Layer.provideMerge(
     RemoteDesktopService.layer.pipe(
       Layer.provide(layerServerSettings),
