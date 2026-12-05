@@ -176,6 +176,7 @@ function HistoryNavigationButton({
 }
 
 function SidebarBrand({ onBackdrop }: { onBackdrop: boolean }) {
+  const gt = useGT();
   return (
     <Link
       aria-label={gt`T3 Code home`}
@@ -311,7 +312,7 @@ const SidebarUtilityMenu = memo(function SidebarUtilityMenu() {
           ) : null}
           <SidebarUtilityItem
             icon={<MonitorIcon />}
-            label={gt("Remote Desktop")}
+            label={gt`Remote Desktop`}
             onClick={handleRemoteDesktopClick}
           />
           <SidebarUtilityItem
