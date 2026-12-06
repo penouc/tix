@@ -354,7 +354,7 @@ export function RemoteDesktopViewer(props: RemoteDesktopViewerProps) {
   const fingerprint = sessionInfo?.fingerprint ?? props.initialFingerprint ?? null;
   const displays = sessionInfo?.displays ?? [];
   const activeQuality = sessionInfo?.quality ?? "hd";
-  const transportLabel = stats.transport === "relay" ? gt("Relay") : gt("Direct");
+  const transportLabel = stats.transport === "relay" ? gt`Relay` : gt`Direct`;
   const codecLabel = stats.codec === "h264" ? "H.264" : "JPEG";
   const bitrateLabel =
     stats.bitrateKbps >= 1000
@@ -396,7 +396,7 @@ export function RemoteDesktopViewer(props: RemoteDesktopViewerProps) {
 
               {displays.length > 1 ? (
                 <select
-                  aria-label={gt("Select display")}
+                  aria-label={gt`Select display`}
                   value={sessionInfo?.activeDisplayId ?? displays[0]?.id}
                   onChange={(e) => clientRef.current?.setDisplay(e.target.value)}
                   className="h-6 rounded-md border border-border bg-card px-1.5 text-2xs text-foreground outline-none"
@@ -410,29 +410,29 @@ export function RemoteDesktopViewer(props: RemoteDesktopViewerProps) {
               ) : null}
 
               <select
-                aria-label={gt("Stream quality")}
+                aria-label={gt`Stream quality`}
                 value={activeQuality}
                 onChange={(e) => handleQualityChange(e.target.value as RemoteDesktopQualityPreset)}
                 className="h-6 rounded-md border border-border bg-card px-1.5 text-2xs text-foreground outline-none"
               >
-                <option value="smooth">{gt("Smooth")}</option>
-                <option value="auto">{gt("Auto")}</option>
-                <option value="hd">{gt("HD")}</option>
-                <option value="ultra">{gt("Ultra")}</option>
+                <option value="smooth">{gt`Smooth`}</option>
+                <option value="auto">{gt`Auto`}</option>
+                <option value="hd">{gt`HD`}</option>
+                <option value="ultra">{gt`Ultra`}</option>
               </select>
 
               {props.directOrigin && props.directTicket && props.relayUrl ? (
                 <select
-                  aria-label={gt("Connection transport")}
+                  aria-label={gt`Connection transport`}
                   value={transportPreference}
                   onChange={(e) =>
                     handleTransportChange(e.target.value as "auto" | "direct" | "relay")
                   }
                   className="h-6 rounded-md border border-border bg-card px-1.5 text-2xs text-foreground outline-none"
                 >
-                  <option value="auto">{gt("Auto")}</option>
-                  <option value="direct">{gt("Direct")}</option>
-                  <option value="relay">{gt("Cloudflare Relay")}</option>
+                  <option value="auto">{gt`Auto`}</option>
+                  <option value="direct">{gt`Direct`}</option>
+                  <option value="relay">{gt`Cloudflare Relay`}</option>
                 </select>
               ) : null}
 
@@ -441,9 +441,7 @@ export function RemoteDesktopViewer(props: RemoteDesktopViewerProps) {
                 variant={canControl ? "secondary" : "warning-outline"}
                 disabled={sessionInfo !== null && !sessionInfo.allowControl}
                 onClick={() => setViewOnly((prev) => !prev)}
-                aria-label={
-                  canControl ? gt("Switch to view-only mode") : gt("Enable remote control")
-                }
+                aria-label={canControl ? gt`Switch to view-only mode` : gt`Enable remote control`}
               >
                 {canControl ? (
                   <>
@@ -465,10 +463,10 @@ export function RemoteDesktopViewer(props: RemoteDesktopViewerProps) {
                   onClick={() =>
                     setInputMode((prev) => (prev === "direct" ? "touchpad" : "direct"))
                   }
-                  aria-label={gt("Toggle touchpad or direct pointer mode")}
+                  aria-label={gt`Toggle touchpad or direct pointer mode`}
                 >
                   <TouchpadIcon className="size-3" />
-                  <span>{inputMode === "touchpad" ? gt("Touchpad") : gt("Direct")}</span>
+                  <span>{inputMode === "touchpad" ? gt`Touchpad` : gt`Direct`}</span>
                 </Button>
               ) : null}
 
@@ -487,7 +485,7 @@ export function RemoteDesktopViewer(props: RemoteDesktopViewerProps) {
                 size="icon-xs"
                 variant="ghost"
                 onClick={() => clientRef.current?.reconnect()}
-                aria-label={gt("Reconnect")}
+                aria-label={gt`Reconnect`}
               >
                 <RefreshCwIcon className="size-3" />
               </Button>
@@ -496,7 +494,7 @@ export function RemoteDesktopViewer(props: RemoteDesktopViewerProps) {
                 size="icon-xs"
                 variant="ghost"
                 onClick={toggleFullscreen}
-                aria-label={isFullscreen ? gt("Exit fullscreen") : gt("Fullscreen")}
+                aria-label={isFullscreen ? gt`Exit fullscreen` : gt`Fullscreen`}
               >
                 {isFullscreen ? (
                   <Minimize2Icon className="size-3" />
@@ -511,7 +509,7 @@ export function RemoteDesktopViewer(props: RemoteDesktopViewerProps) {
             size="icon-xs"
             variant="ghost"
             onClick={() => setToolbarCollapsed((prev) => !prev)}
-            aria-label={toolbarCollapsed ? gt("Expand toolbar") : gt("Collapse toolbar")}
+            aria-label={toolbarCollapsed ? gt`Expand toolbar` : gt`Collapse toolbar`}
           >
             {toolbarCollapsed ? (
               <ChevronDownIcon className="size-3.5" />
@@ -524,7 +522,7 @@ export function RemoteDesktopViewer(props: RemoteDesktopViewerProps) {
             size="icon-xs"
             variant="ghost-destructive"
             onClick={props.onClose}
-            aria-label={gt("Close remote desktop")}
+            aria-label={gt`Close remote desktop`}
           >
             <XIcon className="size-3.5" />
           </Button>
@@ -577,8 +575,7 @@ export function RemoteDesktopViewer(props: RemoteDesktopViewerProps) {
               </div>
               <p className="text-xs leading-relaxed text-muted-foreground">
                 {captureError ??
-                  (statusDetail ||
-                    gt("Establishing forward-secret X25519 + AES-256-GCM tunnel..."))}
+                  (statusDetail || gt`Establishing forward-secret X25519 + AES-256-GCM tunnel...`)}
               </p>
               <div className="flex items-center gap-2 pt-1">
                 <Button
@@ -648,7 +645,7 @@ export function RemoteDesktopViewer(props: RemoteDesktopViewerProps) {
                   sendTextDraft();
                 }
               }}
-              placeholder={gt("Type text to send to the remote computer...")}
+              placeholder={gt`Type text to send to the remote computer...`}
               className="flex-1"
             />
             <Button size="xs" onClick={sendTextDraft} disabled={!textDraft}>

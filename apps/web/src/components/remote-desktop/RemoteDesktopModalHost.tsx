@@ -12,7 +12,7 @@ export function RemoteDesktopModalHost() {
     <div
       role="dialog"
       aria-modal="true"
-      aria-label={gt("Remote Desktop")}
+      aria-label={gt`Remote Desktop`}
       className="fixed inset-0 z-50 flex flex-col bg-black/95"
     >
       {target.kind === "environment" ? (

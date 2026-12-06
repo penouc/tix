@@ -68,13 +68,13 @@ function MobileRemoteDesktopRow(props: {
           <Text className="text-xs text-muted-foreground">
             {status?.enabled
               ? status.relayUrl
-                ? gt("E2EE · CF Relay ({state})", { state: status.relayState })
-                : gt("E2EE · Direct LAN / Tailscale")
-              : gt("Disabled on host (enable in Desktop Settings → Environments)")}
+                ? gt`E2EE · CF Relay (${{ state: status.relayState }})`
+                : gt`E2EE · Direct LAN / Tailscale`
+              : gt`Disabled on host (enable in Desktop Settings → Environments)`}
           </Text>
         </View>
         <Button
-          label={opening ? gt("Connecting...") : gt("View desktop")}
+          label={opening ? gt`Connecting...` : gt`View desktop`}
           disabled={!status?.enabled || opening}
           onPress={() => void handleOpen()}
         />
@@ -103,7 +103,7 @@ export function RemoteDesktopEnvironmentsSection(props: {
     try {
       const parsed = decodeRemoteDesktopPairingUri(pairingUri);
       navigation.navigate("RemoteDesktop", {
-        title: parsed.label ?? gt("Remote Desktop"),
+        title: parsed.label ?? gt`Remote Desktop`,
         relayUrl: parsed.relayUrl,
         ...(parsed.relayAccessToken ? { relayAccessToken: parsed.relayAccessToken } : {}),
         masterKey: parsed.masterKey,
@@ -111,13 +111,13 @@ export function RemoteDesktopEnvironmentsSection(props: {
       });
       setPairingUri("");
     } catch (err) {
-      setPairingError(err instanceof Error ? err.message : gt("Invalid E2EE pairing code"));
+      setPairingError(err instanceof Error ? err.message : gt`Invalid E2EE pairing code`);
     }
   };
 
   return (
     <View className="mt-5 gap-3">
-      <SettingsSection title={gt("Remote Desktop (E2EE)")}>
+      <SettingsSection title={gt`Remote Desktop (E2EE)`}>
         {connected.map((environment) => (
           <MobileRemoteDesktopRow
             key={environment.environmentId}

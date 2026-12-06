@@ -1900,7 +1900,7 @@ function OpenCommandPaletteDialog(props: {
       "桌面投屏",
       "远程桌面",
     ],
-    title: gt("Open remote desktop"),
+    title: gt`Open remote desktop`,
     icon: <MonitorIcon className={ITEM_ICON_CLASS} />,
     run: async () => {
       await navigate({ to: "/settings/connections" });

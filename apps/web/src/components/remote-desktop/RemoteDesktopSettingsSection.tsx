@@ -106,7 +106,7 @@ function EnvironmentRemoteDesktopCard(props: {
           setRelayTokenDraft("");
           refresh();
           toastManager.add({
-            title: gt("Cloudflare relay settings saved"),
+            title: gt`Cloudflare relay settings saved`,
             type: "success",
           });
         },
@@ -155,7 +155,7 @@ function EnvironmentRemoteDesktopCard(props: {
       if (!AsyncResult.isSuccess(result)) {
         const failure = squashAtomCommandFailure(result);
         toastManager.add({
-          title: gt("Failed to open remote desktop"),
+          title: gt`Failed to open remote desktop`,
           description: failure instanceof Error ? failure.message : String(failure),
           type: "error",
         });
@@ -187,7 +187,7 @@ function EnvironmentRemoteDesktopCard(props: {
       if (!AsyncResult.isSuccess(result)) {
         const failure = squashAtomCommandFailure(result);
         toastManager.add({
-          title: gt("Could not copy pairing code"),
+          title: gt`Could not copy pairing code`,
           description: failure instanceof Error ? failure.message : String(failure),
           type: "error",
         });
@@ -196,18 +196,16 @@ function EnvironmentRemoteDesktopCard(props: {
       const ticket = result.value;
       if (!ticket.pairingUri) {
         toastManager.add({
-          title: gt("Configure a Cloudflare relay domain first"),
-          description: gt("A relay URL is required to generate an E2EE pairing code."),
+          title: gt`Configure a Cloudflare relay domain first`,
+          description: gt`A relay URL is required to generate an E2EE pairing code.`,
           type: "warning",
         });
         return;
       }
       await navigator.clipboard.writeText(ticket.pairingUri);
       toastManager.add({
-        title: gt("E2EE relay pairing code copied"),
-        description: gt(
-          "The 256-bit key stays in the URL fragment and is never sent to Cloudflare.",
-        ),
+        title: gt`E2EE relay pairing code copied`,
+        description: gt`The 256-bit key stays in the URL fragment and is never sent to Cloudflare.`,
         type: "success",
       });
     } finally {
@@ -222,7 +220,7 @@ function EnvironmentRemoteDesktopCard(props: {
       if (!AsyncResult.isSuccess(result)) {
         const failure = squashAtomCommandFailure(result);
         toastManager.add({
-          title: gt("Failed to rotate encryption key"),
+          title: gt`Failed to rotate encryption key`,
           description: failure instanceof Error ? failure.message : String(failure),
           type: "error",
         });
@@ -230,10 +228,8 @@ function EnvironmentRemoteDesktopCard(props: {
       }
       refresh();
       toastManager.add({
-        title: gt("E2EE master key rotated"),
-        description: gt(
-          "Previous viewers were disconnected and a new zero-knowledge relay room is active.",
-        ),
+        title: gt`E2EE master key rotated`,
+        description: gt`Previous viewers were disconnected and a new zero-knowledge relay room is active.`,
         type: "success",
       });
     } finally {
@@ -264,8 +260,8 @@ function EnvironmentRemoteDesktopCard(props: {
             >
               <RadioIcon className="size-3" />
               {status.relayUrl
-                ? gt("CF Relay: {state}", { state: status.relayState })
-                : gt("Direct LAN / Tailscale")}
+                ? gt`CF Relay: ${{ state: status.relayState }}`
+                : gt`Direct LAN / Tailscale`}
             </span>
           ) : null}
         </div>
@@ -280,7 +276,7 @@ function EnvironmentRemoteDesktopCard(props: {
             checked={status?.enabled ?? false}
             disabled={!loaded || busy}
             onCheckedChange={(checked) => handleToggleEnabled(checked)}
-            aria-label={gt("Enable remote desktop on {label}", { label: props.label })}
+            aria-label={gt`Enable remote desktop on ${{ label: props.label }}`}
           />
         </div>
       </div>
@@ -288,10 +284,8 @@ function EnvironmentRemoteDesktopCard(props: {
       {status?.enabled ? (
         <div className="space-y-3 border-t border-border/50 pt-3">
           <SettingsRow
-            title={gt("Allow remote control")}
-            description={gt(
-              "When off, all viewers are locked to view-only mode and cannot send mouse or keyboard input.",
-            )}
+            title={gt`Allow remote control`}
+            description={gt`When off, all viewers are locked to view-only mode and cannot send mouse or keyboard input.`}
           >
             <Switch
               checked={status.allowControl}
@@ -301,23 +295,19 @@ function EnvironmentRemoteDesktopCard(props: {
           </SettingsRow>
 
           <SettingsRow
-            title={gt("Default stream quality")}
-            description={gt("Capture: {capture} · Input: {input} · Displays: {count}", {
-              capture: status.captureBackend,
-              input: status.inputBackend,
-              count: status.displays.length,
-            })}
+            title={gt`Default stream quality`}
+            description={gt`Capture: ${{ capture: status.captureBackend }} · Input: ${{ input: status.inputBackend }} · Displays: ${{ count: status.displays.length }}`}
           >
             <select
-              aria-label={gt("Default stream quality")}
+              aria-label={gt`Default stream quality`}
               defaultValue="hd"
               onChange={(e) => handleQualityChange(e.target.value as RemoteDesktopQualityPreset)}
               className="h-8 rounded-md border border-input bg-background px-2 text-xs text-foreground"
             >
-              <option value="smooth">{gt("Smooth (low bandwidth)")}</option>
-              <option value="auto">{gt("Auto")}</option>
-              <option value="hd">{gt("HD (recommended)")}</option>
-              <option value="ultra">{gt("Ultra")}</option>
+              <option value="smooth">{gt`Smooth (low bandwidth)`}</option>
+              <option value="auto">{gt`Auto`}</option>
+              <option value="hd">{gt`HD (recommended)`}</option>
+              <option value="ultra">{gt`Ultra`}</option>
             </select>
           </SettingsRow>
 
@@ -351,7 +341,7 @@ function EnvironmentRemoteDesktopCard(props: {
                 type="password"
                 value={relayTokenDraft}
                 onChange={(e) => setRelayTokenDraft(e.target.value)}
-                placeholder={gt("Relay access token (optional)")}
+                placeholder={gt`Relay access token (optional)`}
                 className="sm:w-48"
               />
               <div className="flex items-center gap-1.5">
@@ -378,12 +368,8 @@ function EnvironmentRemoteDesktopCard(props: {
                 <CheckCircle2Icon className="size-3.5 shrink-0" />
                 <span>
                   {probeResult.ok
-                    ? gt("Relay reachable ({url}) · {ms}ms · protocol v{version}", {
-                        url: probeResult.relayUrl,
-                        ms: probeResult.latencyMs ?? 0,
-                        version: probeResult.protocolVersion ?? 1,
-                      })
-                    : (probeResult.error ?? gt("Relay unreachable"))}
+                    ? gt`Relay reachable (${{ url: probeResult.relayUrl }}) · ${{ ms: probeResult.latencyMs ?? 0 }}ms · protocol v${{ version: probeResult.protocolVersion ?? 1 }}`
+                    : (probeResult.error ?? gt`Relay unreachable`)}
                 </span>
               </div>
             ) : null}
@@ -421,7 +407,7 @@ function EnvironmentRemoteDesktopCard(props: {
           {status.activeViewers.length > 0 ? (
             <div className="space-y-1.5">
               <div className="text-xs font-medium text-muted-foreground">
-                {gt("Active viewers ({count})", { count: status.activeViewers.length })}
+                {gt`Active viewers (${{ count: status.activeViewers.length }})`}
               </div>
               {status.activeViewers.map((viewer) => (
                 <div
@@ -434,7 +420,7 @@ function EnvironmentRemoteDesktopCard(props: {
                       {viewer.transport}
                     </span>
                     <span className="text-muted-foreground">
-                      {viewer.controlAllowed ? gt("Control enabled") : gt("View only")}
+                      {viewer.controlAllowed ? gt`Control enabled` : gt`View only`}
                     </span>
                   </div>
                   <Button
@@ -475,19 +461,19 @@ export function RemoteDesktopSettingsSection() {
       const parsed = decodeRemoteDesktopPairingUri(pairingUriInput);
       openRemoteDesktopModal({
         kind: "pairing",
-        label: parsed.label ?? gt("Remote Desktop"),
+        label: parsed.label ?? gt`Remote Desktop`,
         relayUrl: parsed.relayUrl,
         masterKey: parsed.masterKey,
         ...(parsed.relayAccessToken ? { relayAccessToken: parsed.relayAccessToken } : {}),
       });
       setPairingUriInput("");
     } catch (err) {
-      setPairingError(err instanceof Error ? err.message : gt("Invalid E2EE pairing code"));
+      setPairingError(err instanceof Error ? err.message : gt`Invalid E2EE pairing code`);
     }
   };
 
   return (
-    <SettingsSection title={gt("Remote Desktop & Cloudflare Relay")}>
+    <SettingsSection title={gt`Remote Desktop & Cloudflare Relay`}>
       <p className="mb-3 text-xs text-muted-foreground">
         <T>
           End-to-end encrypted desktop screen casting and remote control. Connects directly over LAN

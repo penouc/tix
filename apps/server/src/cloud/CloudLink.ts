@@ -333,7 +333,7 @@ export class CloudLink extends Context.Service<
   }
 >()("t3/cloud/CloudLink") {}
 
-const cloudDisabledError = (operation: string) =>
+const cloudDisabledError = (operation: CloudLinkInternalError["operation"]) =>
   new CloudLinkInternalError({ operation, cause: "T3 Connect is disabled in this build" });
 
 const unlinkedState: EnvironmentCloudLinkStateResult = {
@@ -341,32 +341,29 @@ const unlinkedState: EnvironmentCloudLinkStateResult = {
   cloudUserId: null,
   relayUrl: null,
   relayIssuer: null,
-  linkedAt: null,
-  revoked: false,
+  managedTunnelActive: false,
+  publishAgentActivity: false,
   holdWebhooksWhileOffline: false,
-  liveActivitiesEnabled: false,
-  managedEndpoint: null,
+  linkRevoked: false,
 };
 
 const unlinkedConfigResult: EnvironmentCloudRelayConfigResult = {
-  linked: false,
-  relayUrl: null,
-  relayIssuer: null,
-  linkedAt: null,
+  ok: true,
+  endpointRuntimeStatus: null,
 };
 
 const make = Effect.succeed(
   CloudLink.of({
-    linkProof: () => Effect.fail(cloudDisabledError("link-proof")),
-    applyRelayConfig: () => Effect.fail(cloudDisabledError("apply-relay-config")),
+    linkProof: () => Effect.fail(cloudDisabledError("generate-link-proof")),
+    applyRelayConfig: () => Effect.fail(cloudDisabledError("persist-relay-config")),
     linkState: () => Effect.succeed(unlinkedState),
     unlink: () => Effect.succeed(unlinkedConfigResult),
     updatePreferences: () => Effect.fail(new CloudLinkNotLinkedError({})),
     updateLiveActivityPreference: () => Effect.succeed({ ok: false }),
-    answerHealthRequest: () => Effect.fail(cloudDisabledError("answer-health-request")),
-    mintCredential: () => Effect.fail(cloudDisabledError("mint-credential")),
+    answerHealthRequest: () => Effect.fail(cloudDisabledError("answer-health")),
+    mintCredential: () => Effect.fail(cloudDisabledError("issue-credential")),
     reconcileDesiredLinkIfStillDesired: () => Effect.succeed(null),
-    registerManagedTunnelRecovery: () => Effect.succeed({ status: "none" }),
+    registerManagedTunnelRecovery: () => Effect.succeed({ status: "not_linked" }),
     recoverManagedTunnel: () => Effect.succeed(false),
     startManagedTunnelIfOriginConfirmed: () => Effect.succeed(false),
     releaseManagedTunnelOnShutdown: () => Effect.succeed(false),

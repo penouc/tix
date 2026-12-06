@@ -113,7 +113,7 @@ export function RemoteDesktopRouteScreen({ route }: RemoteDesktopRouteScreenProp
   const fingerprint = sessionInfo?.fingerprint ?? route.params.initialFingerprint ?? null;
   const e2eeBadgeText = fingerprint && !collapsed ? `E2EE · ${fingerprint.slice(0, 9)}` : "E2EE";
   const activeQuality = sessionInfo?.quality ?? "hd";
-  const transportLabel = stats.transport === "relay" ? gt("Relay") : gt("Direct");
+  const transportLabel = stats.transport === "relay" ? gt`Relay` : gt`Direct`;
   const codecLabel = stats.codec === "h264" ? "H.264" : "JPEG";
   const bitrateLabel =
     stats.bitrateKbps >= 1000
@@ -226,14 +226,14 @@ export function RemoteDesktopRouteScreen({ route }: RemoteDesktopRouteScreenProp
                 }`}
               >
                 <Text className="text-2xs font-medium text-foreground">
-                  {canControl ? gt("Control") : gt("View only")}
+                  {canControl ? gt`Control` : gt`View only`}
                 </Text>
               </Pressable>
 
               {canControl ? (
                 <Pressable onPress={toggleMode} className="rounded-full bg-muted px-2.5 py-1">
                   <Text className="text-2xs text-foreground">
-                    {mode === "touchpad" ? gt("Touchpad") : gt("Direct")}
+                    {mode === "touchpad" ? gt`Touchpad` : gt`Direct`}
                   </Text>
                 </Pressable>
               ) : null}
@@ -281,7 +281,7 @@ export function RemoteDesktopRouteScreen({ route }: RemoteDesktopRouteScreenProp
             className="rounded-full bg-muted px-2 py-1"
           >
             <Text className="text-2xs text-muted-foreground">
-              {collapsed ? gt("Expand") : gt("Hide")}
+              {collapsed ? gt`Expand` : gt`Hide`}
             </Text>
           </Pressable>
 
@@ -320,7 +320,7 @@ export function RemoteDesktopRouteScreen({ route }: RemoteDesktopRouteScreenProp
             </Text>
             <Text className="text-center text-xs text-muted-foreground">
               {captureError ??
-                (statusDetail || gt("Negotiating X25519 + AES-256-GCM encrypted tunnel..."))}
+                (statusDetail || gt`Negotiating X25519 + AES-256-GCM encrypted tunnel...`)}
             </Text>
             <View className="flex-row gap-2 pt-1">
               <Pressable
@@ -407,7 +407,7 @@ export function RemoteDesktopRouteScreen({ route }: RemoteDesktopRouteScreenProp
               value={textDraft}
               onChangeText={setTextDraft}
               onSubmitEditing={sendText}
-              placeholder={gt("Type text to send to the remote computer...")}
+              placeholder={gt`Type text to send to the remote computer...`}
               className="flex-1 rounded-lg border border-border bg-background px-3 py-2 text-xs text-foreground"
               returnKeyType="send"
             />
