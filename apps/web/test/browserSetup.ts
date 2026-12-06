@@ -1,7 +1,6 @@
+import { initializeGT } from "gt-react";
 import { beforeEach } from "vite-plus/test";
 import { commands } from "vite-plus/test/browser";
-
-import { initializeI18n } from "../src/i18n/initializeI18n";
 
 declare module "vite-plus/test/browser" {
   interface BrowserCommands {
@@ -39,5 +38,10 @@ beforeEach(async () => {
   await commands.resetPointer();
 });
 
-// The app initializes GT at startup; components using its hooks need the same here.
-initializeI18n();
+// The app ships English only. Tests keep the upstream catalogs to prove copy stays translatable.
+initializeGT({
+  defaultLocale: "en",
+  locales: ["en", "de", "es", "fr", "ja", "ko", "pl", "pt-BR", "ru", "sv", "zh"],
+  loadTranslations: async (locale: string) =>
+    locale === "en" ? {} : (await import(`../src/i18n/translations/${locale}.json`)).default,
+});

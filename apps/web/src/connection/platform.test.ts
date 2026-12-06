@@ -288,6 +288,22 @@ describe("desktop SSH pairing", () => {
   const PAIRING_500 =
     "[ssh_http:500] SSH remote API request failed during bootstrap-bearer-session.";
 
+  it.effect.each([
+    ["curl: (22) The requested URL returned error: 404", ConnectionBlockedError],
+    ["curl: (28) Connection timed out", ConnectionTransientError],
+  ] as const)("a failed runtime download blocks only when it is missing: %s", ([cause, expected]) =>
+    Effect.gen(function* () {
+      const bridge = {
+        ...makeBridge([]),
+        ensureSshEnvironment: async () => {
+          throw new Error(`${cause} Could not download t3 0.1.21 from https://example.test`);
+        },
+      } as DesktopBridge;
+      const error = yield* provisionDesktopSshEnvironment(bridge, TARGET).pipe(Effect.flip);
+      expect(error).toBeInstanceOf(expected);
+    }),
+  );
+
   it.effect("blocks with both versions when a server on another build rejects pairing", () =>
     Effect.gen(function* () {
       const error = yield* failPairing("0.0.46-nightly.20261004.2652", PAIRING_500);

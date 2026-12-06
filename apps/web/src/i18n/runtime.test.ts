@@ -32,7 +32,7 @@ describe("startI18n", () => {
 
   // A fixed language keeps its catalog, but its formatting locale still follows the browser.
   it.each([
-    ["system", "fr", undefined],
+    ["system", "en", undefined],
     ["en", "en", "en"],
   ])(
     "with language %s, browser languagechange selects %s",

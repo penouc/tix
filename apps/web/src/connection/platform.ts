@@ -195,6 +195,13 @@ function sshPreparationError(cause: unknown) {
       detail: message,
     });
   }
+  // This build has no published archive for the host, so retrying only repeats the download.
+  if (message.includes("Could not download t3") && /\b404\b/.test(message)) {
+    return new ConnectionBlockedError({
+      reason: "configuration",
+      detail: m(msg`Could not prepare the SSH environment: ${{ message }}`),
+    });
+  }
   return new ConnectionTransientError({
     reason: "remote-unavailable",
     detail: m(msg`Could not prepare the SSH environment: ${{ message }}`),

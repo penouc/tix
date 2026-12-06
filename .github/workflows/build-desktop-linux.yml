@@ -216,3 +216,26 @@ jobs:
               --generate-notes || true
           fi
           gh release upload "$RELEASE_TAG" "$RUNNER_TEMP"/linux-release/* --clobber
+
+  # install.sh and SSH hosts verify the CLI archive against SHA256SUMS and fail without it.
+  checksums:
+    name: Publish CLI checksums
+    needs: [prepare, build]
+    if: github.event_name == 'push' || (inputs.publish_release == true && inputs.build_cli == true)
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - name: Upload SHA256SUMS
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          RELEASE_TAG: ${{ needs.prepare.outputs.tag }}
+        run: |
+          set -euo pipefail
+          mkdir cli && cd cli
+          gh release download "$RELEASE_TAG" --pattern 'tix-*.tar.gz'
+          sha256sum tix-*.tar.gz > SHA256SUMS
+          cat SHA256SUMS
+          gh release upload "$RELEASE_TAG" SHA256SUMS --clobber
